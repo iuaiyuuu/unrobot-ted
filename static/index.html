@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A-HUMANIZER</title>
+  <style>
+    :root {
+      --bg: #0d0d0d;
+      --bg2: #111111;
+      --bg3: #161616;
+      --border: #1e1e1e;
+      --green: #39ff14;
+      --cyan: #00f3ff;
+      --red: #ff2d55;
+      --yellow: #ffd60a;
+      --muted: #444;
+      --text: #c8c8c8;
+      --text-dim: #555;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 13px;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* HEADER */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      height: 40px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg2);
+      flex-shrink: 0;
+    }
+
+    .logo {
+      font-size: 15px;
+      font-weight: bold;
+      letter-spacing: 4px;
+      color: var(--green);
+      text-shadow: 0 0 12px var(--green);
+    }
+
+    .logo span { color: var(--cyan); text-shadow: 0 0 12px var(--cyan); }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: var(--text-dim);
+    }
+
+    .status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+
+    .status-dot.ready { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .status-dot.running { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); animation: pulse 1s infinite; }
+    .status-dot.success { background: var(--green); box-shadow: 0 0 12px var(--green); }
+    .status-dot.error { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; } 50% { opacity: 0.3; }
+    }
+
+    /* MAIN LAYOUT */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr auto;
+      flex: 1;
+      overflow: hidden;
+      gap: 0;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .panel:last-child { border-right: none; }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg2);
+      flex-shrink: 0;
+      height: 34px;
+    }
+
+    .panel-title {
+      font-size: 10px;
+      letter-spacing: 3px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .panel-badge {
+      font-size: 10px;
+      padding: 2px 8px;
+      border: 1px solid var(--border);
+      letter-spacing: 1px;
+      color: var(--text-dim);
+    }
+
+    textarea {
+      flex: 1;
+      background: var(--bg);
+      color: var(--text);
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 12px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    textarea::placeholder { color: var(--text-dim); }
+
+    textarea:focus { background: #0f0f0f; }
+
+    /* OUTPUT PANEL */
+    .output-panel {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    #output-text {
+      flex: 1;
+      background: var(--bg);
+      color: var(--green);
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 12px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    /* METRICS BAR */
+    .metrics-bar {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      padding: 8px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--bg2);
+      flex-shrink: 0;
+    }
+
+    .metric {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 140px;
+    }
+
+    .metric-label {
+      font-size: 9px;
+      letter-spacing: 2px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .metric-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .metric-value {
+      font-size: 18px;
+      font-weight: bold;
+      min-width: 48px;
+      color: var(--text);
+    }
+
+    .metric-value.good { color: var(--green); text-shadow: 0 0 10px var(--green); }
+    .metric-value.warn { color: var(--yellow); }
+    .metric-value.bad  { color: var(--red); }
+
+    .bar-track {
+      flex: 1;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 2px;
+      transition: width 0.5s ease, background 0.3s;
+      background: var(--muted);
+    }
+
+    .bar-fill.ai { background: var(--red); }
+    .bar-fill.ai.low { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .bar-fill.sim { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+
+    /* BOTTOM AREA */
+    .bottom-area {
+      grid-column: 1 / -1;
+      display: flex;
+      border-top: 1px solid var(--border);
+      height: 160px;
+      flex-shrink: 0;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      border-right: 1px solid var(--border);
+      min-width: 200px;
+      flex-shrink: 0;
+      background: var(--bg2);
+    }
+
+    .btn {
+      padding: 10px 0;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 12px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      border: 1px solid;
+      cursor: pointer;
+      background: transparent;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--green);
+      color: #000;
+      box-shadow: 0 0 16px var(--green);
+    }
+
+    .btn-secondary {
+      border-color: var(--muted);
+      color: var(--muted);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--text-dim);
+      color: var(--text);
+    }
+
+    .btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .iter-config {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .iter-config input {
+      width: 40px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 3px 6px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 11px;
+      text-align: center;
+      outline: none;
+    }
+
+    /* LOG */
+    .log-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .log-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg2);
+      flex-shrink: 0;
+    }
+
+    .log-title {
+      font-size: 9px;
+      letter-spacing: 3px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    #log {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 12px;
+      font-size: 11px;
+      line-height: 1.7;
+    }
+
+    #log::-webkit-scrollbar { width: 4px; }
+    #log::-webkit-scrollbar-track { background: var(--bg); }
+    #log::-webkit-scrollbar-thumb { background: var(--border); }
+
+    .log-line { display: flex; gap: 8px; }
+    .log-ts { color: var(--text-dim); flex-shrink: 0; }
+    .log-iter { color: var(--cyan); flex-shrink: 0; }
+    .log-msg { color: var(--text); }
+    .log-score-good { color: var(--green); }
+    .log-score-bad  { color: var(--red); }
+    .log-score-warn { color: var(--yellow); }
+    .log-success { color: var(--green); font-weight: bold; letter-spacing: 1px; }
+    .log-error   { color: var(--red); }
+    .log-info    { color: var(--text-dim); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">A<span>-</span>HUMANIZER</div>
+  <div class="status-pill">
+    <div class="status-dot" id="status-dot"></div>
+    <span id="status-text">IDLE</span>
+  </div>
+</header>
+
+<div class="workspace">
+
+  <!-- INPUT -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Input</span>
+      <span class="panel-badge" id="input-word-count">0 words</span>
+    </div>
+    <textarea id="input-text" placeholder="Paste AI-generated text here..."></textarea>
+  </div>
+
+  <!-- OUTPUT -->
+  <div class="panel output-panel">
+    <div class="panel-header">
+      <span class="panel-title">Output</span>
+      <span class="panel-badge" id="iter-badge">— / —</span>
+    </div>
+    <textarea id="output-text" readonly placeholder="Humanized output will appear here..."></textarea>
+    <div class="metrics-bar">
+      <div class="metric">
+        <div class="metric-label">AI Score</div>
+        <div class="metric-row">
+          <div class="metric-value" id="ai-score-val">—</div>
+          <div class="bar-track">
+            <div class="bar-fill ai" id="ai-score-bar"></div>
+          </div>
+        </div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Semantic Similarity</div>
+        <div class="metric-row">
+          <div class="metric-value" id="sim-val">—</div>
+          <div class="bar-track">
+            <div class="bar-fill sim" id="sim-bar"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM -->
+  <div class="bottom-area">
+    <div class="controls">
+      <button class="btn btn-primary" id="btn-humanize">[ HUMANIZE ]</button>
+      <button class="btn btn-secondary" id="btn-score">[ SCORE ONLY ]</button>
+      <button class="btn btn-secondary" id="btn-clear">[ CLEAR ]</button>
+      <div class="iter-config">
+        MAX ITER <input type="number" id="max-iter" value="10" min="1" max="20" />
+      </div>
+    </div>
+    <div class="log-panel">
+      <div class="log-header">
+        <span class="log-title">Iteration Log</span>
+        <span class="log-ts" id="log-elapsed"></span>
+      </div>
+      <div id="log"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const inputEl     = document.getElementById('input-text');
+  const outputEl    = document.getElementById('output-text');
+  const logEl       = document.getElementById('log');
+  const statusDot   = document.getElementById('status-dot');
+  const statusText  = document.getElementById('status-text');
+  const iterBadge   = document.getElementById('iter-badge');
+  const aiScoreVal  = document.getElementById('ai-score-val');
+  const aiScoreBar  = document.getElementById('ai-score-bar');
+  const simVal      = document.getElementById('sim-val');
+  const simBar      = document.getElementById('sim-bar');
+  const wordCount   = document.getElementById('input-word-count');
+  const logElapsed  = document.getElementById('log-elapsed');
+
+  let startTime = null;
+  let elapsedTimer = null;
+
+  inputEl.addEventListener('input', () => {
+    const words = inputEl.value.trim().split(/\s+/).filter(Boolean).length;
+    wordCount.textContent = `${words} words`;
+  });
+
+  function setStatus(state, label) {
+    statusDot.className = `status-dot ${state}`;
+    statusText.textContent = label;
+  }
+
+  function ts() {
+    return new Date().toTimeString().slice(0, 8);
+  }
+
+  function logLine(cls, parts) {
+    const line = document.createElement('div');
+    line.className = 'log-line';
+    line.innerHTML = `<span class="log-ts">${ts()}</span>` + parts;
+    logEl.appendChild(line);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function updateMetrics(aiScore, sim) {
+    const aiPct = Math.round(aiScore * 100);
+    const simPct = Math.round(sim * 100);
+
+    aiScoreVal.textContent = `${aiPct}%`;
+    aiScoreBar.style.width = `${aiPct}%`;
+    if (aiPct < 15) {
+      aiScoreVal.className = 'metric-value good';
+      aiScoreBar.className = 'bar-fill ai low';
+    } else if (aiPct < 50) {
+      aiScoreVal.className = 'metric-value warn';
+      aiScoreBar.className = 'bar-fill ai';
+    } else {
+      aiScoreVal.className = 'metric-value bad';
+      aiScoreBar.className = 'bar-fill ai';
+    }
+
+    simVal.textContent = `${simPct}%`;
+    simBar.style.width = `${simPct}%`;
+    if (simPct >= 85) {
+      simVal.className = 'metric-value good';
+    } else if (simPct >= 80) {
+      simVal.className = 'metric-value warn';
+    } else {
+      simVal.className = 'metric-value bad';
+    }
+  }
+
+  function setRunning(running) {
+    document.getElementById('btn-humanize').disabled = running;
+    document.getElementById('btn-score').disabled = running;
+  }
+
+  async function runHumanize() {
+    const text = inputEl.value.trim();
+    if (!text) return;
+
+    logEl.innerHTML = '';
+    outputEl.value = '';
+    aiScoreVal.textContent = '—';
+    simVal.textContent = '—';
+    aiScoreBar.style.width = '0%';
+    simBar.style.width = '0%';
+    iterBadge.textContent = '— / —';
+
+    setStatus('running', 'RUNNING');
+    setRunning(true);
+
+    startTime = Date.now();
+    elapsedTimer = setInterval(() => {
+      const s = ((Date.now() - startTime) / 1000).toFixed(1);
+      logElapsed.textContent = `${s}s`;
+    }, 100);
+
+    logLine('log-info', `<span class="log-msg log-info">Starting adversarial humanization...</span>`);
+
+    try {
+      const res = await fetch('/api/humanize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      });
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue;
+          let event;
+          try { event = JSON.parse(line.slice(6)); } catch { continue; }
+          handleEvent(event);
+        }
+      }
+    } catch (err) {
+      logLine('', `<span class="log-msg log-error">ERROR: ${err.message}</span>`);
+      setStatus('error', 'ERROR');
+    } finally {
+      clearInterval(elapsedTimer);
+      setRunning(false);
+    }
+  }
+
+  function handleEvent(e) {
+    if (e.type === 'start' || e.type === 'baseline') {
+      const ai = e.ai_score !== undefined ? `  baseline AI=${Math.round(e.ai_score * 100)}%` : '';
+      logLine('', `<span class="log-msg log-info">${e.message}${ai}</span>`);
+
+    } else if (e.type === 'iteration_start') {
+      iterBadge.textContent = `${e.iteration} / running`;
+      logLine('', `<span class="log-iter">[ITER ${String(e.iteration).padStart(2,'0')}]</span><span class="log-msg"> generating...</span>`);
+
+    } else if (e.type === 'iteration') {
+      const aiPct = Math.round(e.ai_score * 100);
+      const simPct = Math.round(e.similarity * 100);
+      const aiClass = aiPct < 15 ? 'log-score-good' : aiPct < 50 ? 'log-score-warn' : 'log-score-bad';
+      const simClass = simPct >= 85 ? 'log-score-good' : simPct >= 80 ? 'log-score-warn' : 'log-score-bad';
+      const tick = e.passed ? ' <span class="log-success">✓ PASSED</span>' : '';
+      logLine('', `<span class="log-iter">[ITER ${String(e.iteration).padStart(2,'0')}]</span> AI=<span class="${aiClass}">${aiPct}%</span>  SIM=<span class="${simClass}">${simPct}%</span>${tick}`);
+      updateMetrics(e.ai_score, e.similarity);
+      outputEl.value = e.text;
+      iterBadge.textContent = `${e.iteration} iters`;
+
+    } else if (e.type === 'warning') {
+      logLine('', `<span class="log-msg log-score-warn">⚠ ${e.message}</span>`);
+
+    } else if (e.type === 'complete') {
+      outputEl.value = e.text;
+      updateMetrics(e.ai_score, e.similarity);
+      iterBadge.textContent = `${e.iterations} iters`;
+      if (e.success) {
+        setStatus('success', 'SUCCESS');
+        logLine('', `<span class="log-success">◆ TARGET REACHED — AI score ${Math.round(e.ai_score*100)}% in ${e.iterations} iteration(s)</span>`);
+      } else {
+        setStatus('ready', 'DONE (partial)');
+        logLine('', `<span class="log-score-warn">◇ MAX ITERATIONS HIT — best result: AI=${Math.round(e.ai_score*100)}% SIM=${Math.round(e.similarity*100)}%</span>`);
+      }
+
+    } else if (e.type === 'error') {
+      logLine('', `<span class="log-error">✗ ${e.message}</span>`);
+      setStatus('error', 'ERROR');
+    }
+  }
+
+  async function runScore() {
+    const text = inputEl.value.trim();
+    const orig = outputEl.value.trim();
+    if (!text) return;
+
+    setStatus('running', 'SCORING');
+    setRunning(true);
+    logEl.innerHTML = '';
+    logLine('', `<span class="log-info">Scoring input text...</span>`);
+
+    try {
+      const body = { text };
+      if (orig) body.original = orig;
+
+      const res = await fetch('/api/score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+
+      updateMetrics(data.ai_score, data.similarity ?? 0);
+      const simStr = data.similarity !== undefined ? `  SIM=${Math.round(data.similarity*100)}%` : '';
+      logLine('', `<span class="log-info">AI=${Math.round(data.ai_score*100)}%${simStr}</span>`);
+      setStatus('ready', 'SCORED');
+    } catch (err) {
+      logLine('', `<span class="log-error">ERROR: ${err.message}</span>`);
+      setStatus('error', 'ERROR');
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  document.getElementById('btn-humanize').addEventListener('click', runHumanize);
+  document.getElementById('btn-score').addEventListener('click', runScore);
+  document.getElementById('btn-clear').addEventListener('click', () => {
+    inputEl.value = '';
+    outputEl.value = '';
+    logEl.innerHTML = '';
+    aiScoreVal.textContent = '—';
+    simVal.textContent = '—';
+    aiScoreBar.style.width = '0%';
+    simBar.style.width = '0%';
+    iterBadge.textContent = '— / —';
+    wordCount.textContent = '0 words';
+    setStatus('', 'IDLE');
+  });
+
+  // Init status
+  setStatus('ready', 'READY');
+  fetch('/health').catch(() => setStatus('error', 'SERVER OFFLINE'));
+</script>
+</body>
+</html>

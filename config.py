@@ -1,0 +1,11 @@
+import os
+
+LM_STUDIO_BASE_URL = os.getenv("LM_STUDIO_BASE_URL", "http://localhost:1234/v1")
+LM_STUDIO_API_KEY = os.getenv("LM_STUDIO_API_KEY", "sk-lm-drfBWozd:5Uf7LhSxQb2jdAgaWdhG")
+LM_STUDIO_MODEL = os.getenv("LM_STUDIO_MODEL", "qwen/qwen2.5-vl-7b")
+
+AI_SCORE_THRESHOLD = 0.15
+SIMILARITY_THRESHOLD = 0.85
+MIN_SIMILARITY_GUARD = 0.80
+MIN_ITERATIONS = 2
+MAX_ITERATIONS = 4
